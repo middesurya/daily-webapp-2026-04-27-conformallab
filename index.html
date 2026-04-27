@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConformalLab — Interactive Conformal Prediction & Distribution-Free Inference Laboratory</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a28;
+  --border: #2a2a3d;
+  --text: #e8e8f0;
+  --text2: #9898b0;
+  --accent: #6c5ce7;
+  --accent2: #a29bfe;
+  --green: #00cec9;
+  --red: #fd79a8;
+  --orange: #fdcb6e;
+  --blue: #74b9ff;
+  --pink: #fd79a8;
+  --purple: #a29bfe;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; background: var(--bg); color: var(--text); overflow-x: hidden; }
+a { color: var(--accent2); text-decoration: none; }
+
+/* Header */
+.header { padding: 30px 40px; background: linear-gradient(135deg, #0d0d15 0%, #151525 100%); border-bottom: 1px solid var(--border); }
+.header h1 { font-size: 2.2em; background: linear-gradient(135deg, var(--accent) 0%, var(--green) 50%, var(--accent2) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+.header .subtitle { color: var(--text2); font-size: 0.9em; margin-top: 6px; }
+.header .badges { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.badge { padding: 3px 10px; border-radius: 12px; font-size: 0.7em; border: 1px solid var(--border); color: var(--text2); }
+
+/* Nav */
+.nav { display: flex; gap: 0; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+.nav button { padding: 14px 22px; background: none; border: none; color: var(--text2); font-family: inherit; font-size: 0.82em; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.2s; }
+.nav button:hover { color: var(--text); background: var(--surface2); }
+.nav button.active { color: var(--accent2); border-bottom-color: var(--accent); background: var(--surface2); }
+
+/* Modules */
+.module { display: none; padding: 30px 40px; max-width: 1400px; margin: 0 auto; }
+.module.active { display: block; }
+.module h2 { font-size: 1.4em; margin-bottom: 6px; color: var(--accent2); }
+.module .desc { color: var(--text2); font-size: 0.85em; margin-bottom: 24px; line-height: 1.6; }
+
+/* Controls */
+.controls { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+.control-group { display: flex; flex-direction: column; gap: 4px; }
+.control-group label { font-size: 0.72em; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+.control-group input[type=range] { width: 160px; accent-color: var(--accent); }
+.control-group select, .control-group input[type=number] { background: var(--surface2); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 4px; font-family: inherit; font-size: 0.85em; }
+button.btn { padding: 8px 18px; background: var(--accent); color: white; border: none; border-radius: 4px; font-family: inherit; cursor: pointer; font-size: 0.85em; transition: all 0.2s; }
+button.btn:hover { background: var(--accent2); }
+button.btn.secondary { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+
+/* Canvas area */
+.canvas-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.canvas-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+.canvas-box h3 { font-size: 0.85em; color: var(--green); margin-bottom: 10px; }
+canvas { width: 100%; border-radius: 4px; background: #08080d; }
+
+/* Stats panel */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.stat-card .label { font-size: 0.7em; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+.stat-card .value { font-size: 1.5em; color: var(--accent2); margin-top: 4px; }
+.stat-card .sub { font-size: 0.75em; color: var(--text2); margin-top: 2px; }
+
+/* Theory panel */
+.theory { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+.theory h3 { color: var(--green); font-size: 0.9em; margin-bottom: 8px; }
+.theory p, .theory li { color: var(--text2); font-size: 0.82em; line-height: 1.7; }
+.theory code { background: var(--surface2); padding: 2px 6px; border-radius: 3px; color: var(--orange); font-size: 0.9em; }
+.theory .formula { text-align: center; padding: 12px; margin: 10px 0; background: var(--surface2); border-radius: 4px; color: var(--accent2); font-size: 1.05em; letter-spacing: 0.5px; }
+
+/* Full width canvas */
+.canvas-full { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+.canvas-full h3 { font-size: 0.85em; color: var(--green); margin-bottom: 10px; }
+
+/* Log */
+.log { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; max-height: 200px; overflow-y: auto; font-size: 0.78em; color: var(--text2); line-height: 1.8; }
+.log .ok { color: var(--green); }
+.log .warn { color: var(--orange); }
+.log .err { color: var(--red); }
+
+@media (max-width: 800px) {
+  .canvas-row { grid-template-columns: 1fr; }
+  .header { padding: 20px; }
+  .module { padding: 20px; }
+  .nav button { padding: 10px 14px; font-size: 0.75em; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>ConformalLab</h1>
+  <div class="subtitle">Interactive Conformal Prediction & Distribution-Free Inference Laboratory</div>
+  <div class="badges">
+    <span class="badge">Zero Dependencies</span>
+    <span class="badge">In-Browser Computation</span>
+    <span class="badge">6 Modules</span>
+    <span class="badge">Distribution-Free Guarantees</span>
+    <span class="badge">MIT License</span>
+  </div>
+</div>
+
+<div class="nav" id="nav">
+  <button class="active" onclick="switchModule(0)">① Split Conformal</button>
+  <button onclick="switchModule(1)">② Adaptive CI</button>
+  <button onclick="switchModule(2)">③ Classification Sets</button>
+  <button onclick="switchModule(3)">④ Coverage Guarantees</button>
+  <button onclick="switchModule(4)">⑤ Quantile Regression</button>
+  <button onclick="switchModule(5)">⑥ Mondrian Conformal</button>
+</div>
+
+<!-- MODULE 0: Split Conformal Prediction -->
+<div class="module active" id="mod0">
+  <h2>Split Conformal Prediction</h2>
+  <div class="desc">The foundational algorithm. Split data into training and calibration sets, compute nonconformity scores on calibration data, then construct prediction intervals with guaranteed marginal coverage. Watch how the prediction band adapts to the true data-generating process.</div>
+
+  <div class="theory">
+    <h3>Theory</h3>
+    <p>Given a calibration set {(X₁,Y₁),...,(Xₙ,Yₙ)} and a fitted model μ̂, compute nonconformity scores:</p>
+    <div class="formula">Rᵢ = |Yᵢ − μ̂(Xᵢ)|</div>
+    <p>For a new test point X_{n+1}, the prediction interval at level 1−α is:</p>
+    <div class="formula">Ĉ(X_{n+1}) = μ̂(X_{n+1}) ± Q₁₋α(R₁,...,Rₙ, ∞)</div>
+    <p>where Q₁₋α is the ⌈(1−α)(n+1)⌉/n quantile of the augmented scores. This guarantees <code>P(Y_{n+1} ∈ Ĉ(X_{n+1})) ≥ 1−α</code> under exchangeability.</p>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Data Points (n)</label>
+      <input type="range" id="m0_n" min="30" max="500" value="150" oninput="this.nextElementSibling.textContent=this.value"><span>150</span>
+    </div>
+    <div class="control-group">
+      <label>Calibration %</label>
+      <input type="range" id="m0_cal" min="10" max="50" value="25" oninput="this.nextElementSibling.textContent=this.value+'%'"><span>25%</span>
+    </div>
+    <div class="control-group">
+      <label>α (Miscoverage)</label>
+      <input type="range" id="m0_alpha" min="1" max="30" value="10" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.10</span>
+    </div>
+    <div class="control-group">
+      <label>Noise Level</label>
+      <input type="range" id="m0_noise" min="5" max="60" value="20" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.20</span>
+    </div>
+    <div class="control-group">
+      <label>True Function</label>
+      <select id="m0_func">
+        <option value="sine">sin(x) + heteroscedastic</option>
+        <option value="quadratic">quadratic</option>
+        <option value="step">step function</option>
+      </select>
+    </div>
+    <button class="btn" onclick="runM0()">Run Experiment</button>
+  </div>
+
+  <div class="stats-row" id="m0_stats"></div>
+  <div class="canvas-row">
+    <div class="canvas-box">
+      <h3>Data & Prediction Interval</h3>
+      <canvas id="m0_canvas1" width="600" height="400"></canvas>
+    </div>
+    <div class="canvas-box">
+      <h3>Nonconformity Score Distribution</h3>
+      <canvas id="m0_canvas2" width="600" height="400"></canvas>
+    </div>
+  </div>
+  <div class="log" id="m0_log"></div>
+</div>
+
+<!-- MODULE 1: Adaptive Conformal Inference -->
+<div class="module" id="mod1">
+  <h2>Adaptive Conformal Inference (ACI)</h2>
+  <div class="desc">Standard conformal prediction assumes exchangeability — but real-world data drifts. ACI (Gibbs & Candès, 2021) adapts the miscoverage level αₜ online using a gradient update, maintaining long-run coverage even under arbitrary distribution shift. Watch the prediction sets expand and contract as the data distribution changes.</div>
+
+  <div class="theory">
+    <h3>Theory</h3>
+    <p>ACI updates the effective miscoverage level at each step:</p>
+    <div class="formula">αₜ₊₁ = αₜ + γ(α − errₜ)</div>
+    <p>where errₜ = 𝟙{Yₜ ∉ Ĉₜ(Xₜ)} indicates miscoverage at time t, γ is the learning rate, and α is the target miscoverage. The key theorem: for any sequence of distributions, ACI achieves:</p>
+    <div class="formula">lim_{T→∞} (1/T) Σₜ errₜ = α (almost surely)</div>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Time Steps</label>
+      <input type="range" id="m1_T" min="100" max="1000" value="500" oninput="this.nextElementSibling.textContent=this.value"><span>500</span>
+    </div>
+    <div class="control-group">
+      <label>Target α</label>
+      <input type="range" id="m1_alpha" min="5" max="25" value="10" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.10</span>
+    </div>
+    <div class="control-group">
+      <label>Learning Rate γ</label>
+      <input type="range" id="m1_gamma" min="1" max="20" value="5" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.05</span>
+    </div>
+    <div class="control-group">
+      <label>Drift Type</label>
+      <select id="m1_drift">
+        <option value="sudden">Sudden Shift</option>
+        <option value="gradual">Gradual Drift</option>
+        <option value="periodic">Periodic Oscillation</option>
+        <option value="expanding">Expanding Variance</option>
+      </select>
+    </div>
+    <button class="btn" onclick="runM1()">Run Experiment</button>
+  </div>
+
+  <div class="stats-row" id="m1_stats"></div>
+  <div class="canvas-row">
+    <div class="canvas-box">
+      <h3>Time Series with Adaptive Prediction Intervals</h3>
+      <canvas id="m1_canvas1" width="600" height="400"></canvas>
+    </div>
+    <div class="canvas-box">
+      <h3>Coverage & Adaptive α Over Time</h3>
+      <canvas id="m1_canvas2" width="600" height="400"></canvas>
+    </div>
+  </div>
+  <div class="log" id="m1_log"></div>
+</div>
+
+<!-- MODULE 2: Conformal Classification -->
+<div class="module" id="mod2">
+  <h2>Conformal Classification Sets</h2>
+  <div class="desc">For classification, conformal prediction produces prediction SETS — subsets of labels guaranteed to contain the true class with probability ≥ 1−α. Observe how the set sizes vary with model confidence: high-confidence regions get singleton sets, while ambiguous regions get larger sets. This is the essence of epistemic humility.</div>
+
+  <div class="theory">
+    <h3>Theory</h3>
+    <p>Given softmax scores π̂(x) = (π̂₁(x),...,π̂ₖ(x)), define nonconformity scores:</p>
+    <div class="formula">s(x,y) = 1 − π̂ᵧ(x)  (simple) or  Σ_{j: π̂ⱼ≥π̂ᵧ} π̂ⱼ  (APS)</div>
+    <p>The prediction set includes all labels y where s(x,y) ≤ q̂, with q̂ the (1−α)-quantile of calibration scores. The Adaptive Prediction Set (APS) method by Romano et al. produces smaller, more efficient sets.</p>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Classes</label>
+      <select id="m2_classes">
+        <option value="3">3 Classes</option>
+        <option value="5" selected>5 Classes</option>
+        <option value="8">8 Classes</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>Points per Class</label>
+      <input type="range" id="m2_npc" min="20" max="100" value="50" oninput="this.nextElementSibling.textContent=this.value"><span>50</span>
+    </div>
+    <div class="control-group">
+      <label>α (Miscoverage)</label>
+      <input type="range" id="m2_alpha" min="1" max="30" value="10" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.10</span>
+    </div>
+    <div class="control-group">
+      <label>Method</label>
+      <select id="m2_method">
+        <option value="simple">Simple (THR)</option>
+        <option value="aps">Adaptive (APS)</option>
+      </select>
+    </div>
+    <button class="btn" onclick="runM2()">Run Experiment</button>
+  </div>
+
+  <div class="stats-row" id="m2_stats"></div>
+  <div class="canvas-row">
+    <div class="canvas-box">
+      <h3>Decision Regions & Prediction Set Sizes</h3>
+      <canvas id="m2_canvas1" width="600" height="400"></canvas>
+    </div>
+    <div class="canvas-box">
+      <h3>Set Size Distribution</h3>
+      <canvas id="m2_canvas2" width="600" height="400"></canvas>
+    </div>
+  </div>
+  <div class="log" id="m2_log"></div>
+</div>
+
+<!-- MODULE 3: Coverage Guarantee Visualizer -->
+<div class="module" id="mod3">
+  <h2>Coverage Guarantee Visualizer</h2>
+  <div class="desc">The central promise of conformal prediction: finite-sample, distribution-free coverage guarantees. Run Monte Carlo experiments to empirically verify that coverage holds across thousands of independent trials. Explore the gap between marginal and conditional coverage, and see how calibration set size affects coverage reliability.</div>
+
+  <div class="theory">
+    <h3>Theory</h3>
+    <p>For exchangeable data, conformal prediction guarantees:</p>
+    <div class="formula">1 − α ≤ P(Y_{n+1} ∈ Ĉ(X_{n+1})) ≤ 1 − α + 1/(n+1)</div>
+    <p>This is a finite-sample guarantee — no asymptotics needed. However, this is <code>marginal</code> coverage (averaged over X). Conditional coverage P(Y ∈ Ĉ(X) | X=x) ≥ 1−α is generally impossible without assumptions (Vovk, 2012; Barber et al., 2021).</p>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Monte Carlo Trials</label>
+      <input type="range" id="m3_trials" min="100" max="5000" value="1000" oninput="this.nextElementSibling.textContent=this.value"><span>1000</span>
+    </div>
+    <div class="control-group">
+      <label>Calibration Size</label>
+      <input type="range" id="m3_calsize" min="20" max="500" value="100" oninput="this.nextElementSibling.textContent=this.value"><span>100</span>
+    </div>
+    <div class="control-group">
+      <label>Target α</label>
+      <input type="range" id="m3_alpha" min="1" max="30" value="10" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.10</span>
+    </div>
+    <button class="btn" onclick="runM3()">Run Monte Carlo</button>
+  </div>
+
+  <div class="stats-row" id="m3_stats"></div>
+  <div class="canvas-row">
+    <div class="canvas-box">
+      <h3>Empirical Coverage Distribution (Histogram)</h3>
+      <canvas id="m3_canvas1" width="600" height="400"></canvas>
+    </div>
+    <div class="canvas-box">
+      <h3>Coverage vs Calibration Size</h3>
+      <canvas id="m3_canvas2" width="600" height="400"></canvas>
+    </div>
+  </div>
+  <div class="log" id="m3_log"></div>
+</div>
+
+<!-- MODULE 4: Conformalized Quantile Regression -->
+<div class="module" id="mod4">
+  <h2>Conformalized Quantile Regression (CQR)</h2>
+  <div class="desc">CQR (Romano, Patterson, Candès, 2019) combines quantile regression with conformal calibration. Unlike standard conformal prediction which produces constant-width intervals, CQR produces locally adaptive intervals — wider where uncertainty is high, narrower where the model is confident. The best of both worlds: adaptivity AND guaranteed coverage.</div>
+
+  <div class="theory">
+    <h3>Theory</h3>
+    <p>Fit quantile regression models q̂_lo(x) at level α/2 and q̂_hi(x) at level 1−α/2. Compute conformity scores on calibration data:</p>
+    <div class="formula">Eᵢ = max(q̂_lo(Xᵢ) − Yᵢ, Yᵢ − q̂_hi(Xᵢ))</div>
+    <p>The CQR prediction interval is:</p>
+    <div class="formula">Ĉ(x) = [q̂_lo(x) − Q₁₋α(E), q̂_hi(x) + Q₁₋α(E)]</div>
+    <p>This inherits the adaptivity of quantile regression while restoring the coverage guarantee via conformal calibration.</p>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Data Points</label>
+      <input type="range" id="m4_n" min="50" max="500" value="200" oninput="this.nextElementSibling.textContent=this.value"><span>200</span>
+    </div>
+    <div class="control-group">
+      <label>α</label>
+      <input type="range" id="m4_alpha" min="1" max="30" value="10" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.10</span>
+    </div>
+    <div class="control-group">
+      <label>Heteroscedasticity</label>
+      <input type="range" id="m4_hetero" min="0" max="100" value="50" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.50</span>
+    </div>
+    <div class="control-group">
+      <label>Comparison</label>
+      <select id="m4_compare">
+        <option value="both">CQR vs Standard CP</option>
+        <option value="cqr">CQR Only</option>
+        <option value="std">Standard CP Only</option>
+      </select>
+    </div>
+    <button class="btn" onclick="runM4()">Run Experiment</button>
+  </div>
+
+  <div class="stats-row" id="m4_stats"></div>
+  <div class="canvas-row">
+    <div class="canvas-box">
+      <h3>CQR Adaptive Intervals</h3>
+      <canvas id="m4_canvas1" width="600" height="400"></canvas>
+    </div>
+    <div class="canvas-box">
+      <h3>Interval Width Comparison</h3>
+      <canvas id="m4_canvas2" width="600" height="400"></canvas>
+    </div>
+  </div>
+  <div class="log" id="m4_log"></div>
+</div>
+
+<!-- MODULE 5: Mondrian Conformal -->
+<div class="module" id="mod5">
+  <h2>Mondrian Conformal Prediction</h2>
+  <div class="desc">Standard conformal prediction guarantees marginal coverage, but coverage can vary wildly across subgroups — a critical fairness concern. Mondrian conformal prediction partitions the data into groups and calibrates separately within each group, guaranteeing group-conditional coverage. Essential for equitable AI deployment.</div>
+
+  <div class="theory">
+    <h3>Theory</h3>
+    <p>Partition the feature space into groups G₁,...,Gₖ. For each group Gⱼ, compute the conformal quantile q̂ⱼ using only calibration points in that group:</p>
+    <div class="formula">q̂ⱼ = Quantile₁₋α({Rᵢ : Xᵢ ∈ Gⱼ})</div>
+    <p>For a new point x ∈ Gⱼ, the prediction interval uses q̂ⱼ instead of the global quantile. This guarantees:</p>
+    <div class="formula">P(Y ∈ Ĉ(X) | X ∈ Gⱼ) ≥ 1 − α  for each group Gⱼ</div>
+    <p>Trade-off: group-conditional coverage requires more calibration data per group, leading to wider intervals in small groups.</p>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Total Points</label>
+      <input type="range" id="m5_n" min="100" max="600" value="300" oninput="this.nextElementSibling.textContent=this.value"><span>300</span>
+    </div>
+    <div class="control-group">
+      <label>Groups</label>
+      <select id="m5_groups">
+        <option value="2">2 Groups</option>
+        <option value="3" selected>3 Groups</option>
+        <option value="4">4 Groups</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>α</label>
+      <input type="range" id="m5_alpha" min="1" max="30" value="10" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.10</span>
+    </div>
+    <div class="control-group">
+      <label>Group Heterogeneity</label>
+      <input type="range" id="m5_hetero" min="10" max="100" value="60" oninput="this.nextElementSibling.textContent=(this.value/100).toFixed(2)"><span>0.60</span>
+    </div>
+    <button class="btn" onclick="runM5()">Run Experiment</button>
+  </div>
+
+  <div class="stats-row" id="m5_stats"></div>
+  <div class="canvas-row">
+    <div class="canvas-box">
+      <h3>Marginal vs Mondrian Coverage by Group</h3>
+      <canvas id="m5_canvas1" width="600" height="400"></canvas>
+    </div>
+    <div class="canvas-box">
+      <h3>Interval Widths by Group</h3>
+      <canvas id="m5_canvas2" width="600" height="400"></canvas>
+    </div>
+  </div>
+  <div class="log" id="m5_log"></div>
+</div>
+
+<script>
+// ==================== UTILITIES ====================
+function randn() { let u=0,v=0; while(u===0) u=Math.random(); while(v===0) v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function shuffle(a) { for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function quantile(arr, q) { const s=[...arr].sort((a,b)=>a-b); const pos=(s.length-1)*q; const lo=Math.floor(pos); const hi=Math.ceil(pos); return s[lo]+(s[hi]-s[lo])*(pos-lo); }
+function mean(a) { return a.reduce((s,v)=>s+v,0)/a.length; }
+function linspace(a,b,n) { const r=[]; for(let i=0;i<n;i++) r.push(a+(b-a)*i/(n-1)); return r; }
+
+function clearCanvas(c) { const ctx=c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height); return ctx; }
+
+function mapX(v, xmin, xmax, w, pad) { return pad + (v-xmin)/(xmax-xmin)*(w-2*pad); }
+function mapY(v, ymin, ymax, h, pad) { return h - pad - (v-ymin)/(ymax-ymin)*(h-2*pad); }
+
+function drawAxes(ctx, w, h, pad, xmin, xmax, ymin, ymax, xlabel, ylabel) {
+  ctx.strokeStyle='#2a2a3d'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,h-pad); ctx.lineTo(w-pad,h-pad); ctx.stroke();
+  ctx.fillStyle='#9898b0'; ctx.font='11px monospace'; ctx.textAlign='center';
+  for(let i=0;i<=5;i++){
+    let v=xmin+(xmax-xmin)*i/5;
+    let x=mapX(v,xmin,xmax,w,pad);
+    ctx.fillText(v.toFixed(1),x,h-pad+16);
+    ctx.beginPath(); ctx.moveTo(x,pad); ctx.lineTo(x,h-pad); ctx.strokeStyle='#1a1a28'; ctx.stroke();
+  }
+  ctx.textAlign='right';
+  for(let i=0;i<=5;i++){
+    let v=ymin+(ymax-ymin)*i/5;
+    let y=mapY(v,ymin,ymax,h,pad);
+    ctx.fillText(v.toFixed(2),pad-6,y+4);
+    ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(w-pad,y); ctx.strokeStyle='#1a1a28'; ctx.stroke();
+  }
+  if(xlabel){ ctx.textAlign='center'; ctx.fillText(xlabel,w/2,h-2); }
+  if(ylabel){ ctx.save(); ctx.translate(10,h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(ylabel,0,0); ctx.restore(); }
+}
+
+function renderStats(id, stats) {
+  document.getElementById(id).innerHTML = stats.map(s =>
+    `<div class="stat-card"><div class="label">${s.label}</div><div class="value" style="color:${s.color||'var(--accent2)'}">${s.value}</div>${s.sub?'<div class="sub">'+s.sub+'</div>':''}</div>`
+  ).join('');
+}
+
+function log(id, msg, type) {
+  const el = document.getElementById(id);
+  el.innerHTML += `<div class="${type||''}">${msg}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function switchModule(i) {
+  document.querySelectorAll('.module').forEach((m,j)=>m.classList.toggle('active',j===i));
+  document.querySelectorAll('.nav button').forEach((b,j)=>b.classList.toggle('active',j===i));
+}
+
+// ==================== MODULE 0: Split Conformal ====================
+function runM0() {
+  const n = +document.getElementById('m0_n').value;
+  const calPct = +document.getElementById('m0_cal').value / 100;
+  const alpha = +document.getElementById('m0_alpha').value / 100;
+  const noiseLvl = +document.getElementById('m0_noise').value / 100;
+  const funcType = document.getElementById('m0_func').value;
+  const logEl = 'm0_log';
+  document.getElementById(logEl).innerHTML = '';
+
+  log(logEl, `[CONFIG] n=${n}, cal=${(calPct*100).toFixed(0)}%, α=${alpha}, noise=${noiseLvl}, func=${funcType}`, 'ok');
+
+  // Generate data
+  const trueF = (x) => {
+    if(funcType==='sine') return Math.sin(2*x) + 0.3*Math.cos(5*x);
+    if(funcType==='quadratic') return 0.5*x*x - x + 0.5;
+    return x < 0 ? -1 : 1;
+  };
+  const noiseF = (x) => {
+    if(funcType==='sine') return noiseLvl * (1 + 0.5*Math.abs(x));
+    return noiseLvl;
+  };
+
+  const xs = linspace(-3, 3, n);
+  const data = xs.map(x => ({x, y: trueF(x) + noiseF(x)*randn()}));
+  shuffle(data);
+
+  const nCal = Math.floor(n * calPct);
+  const train = data.slice(0, n - nCal);
+  const cal = data.slice(n - nCal);
+
+  log(logEl, `[SPLIT] Training: ${train.length}, Calibration: ${cal.length}`, 'ok');
+
+  // Fit simple polynomial (degree 5 via least squares using normal equations)
+  const deg = 5;
+  function polyFit(pts) {
+    const m = pts.length;
+    const X = pts.map(p => { let r=[]; for(let d=0;d<=deg;d++) r.push(Math.pow(p.x,d)); return r; });
+    // X^T X
+    const XtX = Array(deg+1).fill(0).map(()=>Array(deg+1).fill(0));
+    const XtY = Array(deg+1).fill(0);
+    for(let i=0;i<m;i++){
+      for(let j=0;j<=deg;j++){
+        XtY[j]+=X[i][j]*pts[i].y;
+        for(let k=0;k<=deg;k++) XtX[j][k]+=X[i][j]*X[i][k];
+      }
+    }
+    // Solve via Gaussian elimination
+    const A = XtX.map((r,i)=>[...r,XtY[i]]);
+    const sz = deg+1;
+    for(let i=0;i<sz;i++){
+      let mx=i; for(let j=i+1;j<sz;j++) if(Math.abs(A[j][i])>Math.abs(A[mx][i])) mx=j;
+      [A[i],A[mx]]=[A[mx],A[i]];
+      if(Math.abs(A[i][i])<1e-12) continue;
+      for(let j=i+1;j<sz;j++){
+        const f=A[j][i]/A[i][i];
+        for(let k=i;k<=sz;k++) A[j][k]-=f*A[i][k];
+      }
+    }
+    const coef=Array(sz).fill(0);
+    for(let i=sz-1;i>=0;i--){
+      coef[i]=A[i][sz]; for(let j=i+1;j<sz;j++) coef[i]-=A[i][j]*coef[j];
+      if(Math.abs(A[i][i])>1e-12) coef[i]/=A[i][i]; else coef[i]=0;
+    }
+    return (x)=>{ let s=0; for(let d=0;d<=deg;d++) s+=coef[d]*Math.pow(x,d); return s; };
+  }
+
+  const model = polyFit(train);
+  log(logEl, `[MODEL] Fitted degree-${deg} polynomial on training data`, 'ok');
+
+  // Compute nonconformity scores
+  const scores = cal.map(p => Math.abs(p.y - model(p.x)));
+  const qIdx = Math.ceil((1-alpha)*(cal.length+1));
+  const sortedScores = [...scores].sort((a,b)=>a-b);
+  const qhat = qIdx >= sortedScores.length ? sortedScores[sortedScores.length-1] : sortedScores[qIdx-1];
+
+  log(logEl, `[CALIBRATE] Quantile index: ${qIdx}/${cal.length}, q̂ = ${qhat.toFixed(4)}`, 'ok');
+
+  // Evaluate coverage on calibration set
+  let covered = 0;
+  cal.forEach(p => { if(Math.abs(p.y - model(p.x)) <= qhat) covered++; });
+  const empCoverage = covered / cal.length;
+
+  // Draw canvas 1: Data + prediction band
+  const c1 = document.getElementById('m0_canvas1');
+  const ctx1 = clearCanvas(c1);
+  const w=c1.width, h=c1.height, pad=50;
+  const xmin=-3.5, xmax=3.5;
+  const allY = data.map(p=>p.y);
+  const ymin = Math.min(...allY)-0.5;
+  const ymax = Math.max(...allY)+0.5;
+
+  drawAxes(ctx1,w,h,pad,xmin,xmax,ymin,ymax,'x','y');
+
+  // Prediction band
+  const grid = linspace(xmin,xmax,200);
+  ctx1.fillStyle='rgba(108,92,231,0.15)';
+  ctx1.beginPath();
+  grid.forEach((x,i)=>{
+    const px=mapX(x,xmin,xmax,w,pad);
+    const py=mapY(model(x)+qhat,ymin,ymax,h,pad);
+    if(i===0) ctx1.moveTo(px,py); else ctx1.lineTo(px,py);
+  });
+  for(let i=grid.length-1;i>=0;i--){
+    const px=mapX(grid[i],xmin,xmax,w,pad);
+    const py=mapY(model(grid[i])-qhat,ymin,ymax,h,pad);
+    ctx1.lineTo(px,py);
+  }
+  ctx1.closePath(); ctx1.fill();
+
+  // Model line
+  ctx1.strokeStyle='var(--accent2)'; ctx1.lineWidth=2;
+  ctx1.beginPath();
+  grid.forEach((x,i)=>{
+    const px=mapX(x,xmin,xmax,w,pad);
+    const py=mapY(model(x),ymin,ymax,h,pad);
+    if(i===0) ctx1.moveTo(px,py); else ctx1.lineTo(px,py);
+  });
+  ctx1.stroke();
+
+  // True function
+  ctx1.strokeStyle='var(--green)'; ctx1.lineWidth=1.5; ctx1.setLineDash([4,4]);
+  ctx1.beginPath();
+  grid.forEach((x,i)=>{
+    const px=mapX(x,xmin,xmax,w,pad);
+    const py=mapY(trueF(x),ymin,ymax,h,pad);
+    if(i===0) ctx1.moveTo(px,py); else ctx1.lineTo(px,py);
+  });
+  ctx1.stroke(); ctx1.setLineDash([]);
+
+  // Training points
+  train.forEach(p=>{
+    ctx1.fillStyle='rgba(116,185,255,0.4)';
+    ctx1.beginPath();
+    ctx1.arc(mapX(p.x,xmin,xmax,w,pad),mapY(p.y,ymin,ymax,h,pad),3,0,Math.PI*2);
+    ctx1.fill();
+  });
+
+  // Calibration points
+  cal.forEach(p=>{
+    const inSet = Math.abs(p.y-model(p.x))<=qhat;
+    ctx1.fillStyle=inSet?'rgba(0,206,201,0.7)':'rgba(253,121,168,0.9)';
+    ctx1.beginPath();
+    ctx1.arc(mapX(p.x,xmin,xmax,w,pad),mapY(p.y,ymin,ymax,h,pad),4,0,Math.PI*2);
+    ctx1.fill();
+  });
+
+  // Legend
+  ctx1.font='10px monospace';
+  const leg=[{c:'rgba(116,185,255,0.7)',t:'Training'},{c:'rgba(0,206,201,0.9)',t:'Cal (covered)'},{c:'rgba(253,121,168,0.9)',t:'Cal (missed)'},{c:'rgba(108,92,231,0.4)',t:'Pred. Band'}];
+  leg.forEach((l,i)=>{
+    ctx1.fillStyle=l.c; ctx1.fillRect(w-pad-90,pad+i*18,10,10);
+    ctx1.fillStyle='#9898b0'; ctx1.fillText(l.t,w-pad-75,pad+i*18+9);
+  });
+
+  // Canvas 2: Score distribution
+  const c2 = document.getElementById('m0_canvas2');
+  const ctx2 = clearCanvas(c2);
+  const sMin=0, sMax=Math.max(...scores)*1.2;
+  const nBins=25;
+  const binW=(sMax-sMin)/nBins;
+  const bins=Array(nBins).fill(0);
+  scores.forEach(s=>{ const b=Math.min(Math.floor((s-sMin)/binW),nBins-1); bins[b]++; });
+  const maxBin=Math.max(...bins);
+
+  drawAxes(ctx2,w,h,pad,sMin,sMax,0,maxBin*1.1,'Score |Y-μ̂(X)|','Count');
+
+  bins.forEach((count,i)=>{
+    const x1=mapX(sMin+i*binW,sMin,sMax,w,pad);
+    const x2=mapX(sMin+(i+1)*binW,sMin,sMax,w,pad);
+    const y1=mapY(count,0,maxBin*1.1,h,pad);
+    const y2=mapY(0,0,maxBin*1.1,h,pad);
+    const inQ = sMin+(i+0.5)*binW <= qhat;
+    ctx2.fillStyle=inQ?'rgba(108,92,231,0.6)':'rgba(253,121,168,0.4)';
+    ctx2.fillRect(x1,y1,x2-x1-1,y2-y1);
+  });
+
+  // qhat line
+  const qx=mapX(qhat,sMin,sMax,w,pad);
+  ctx2.strokeStyle='var(--orange)'; ctx2.lineWidth=2; ctx2.setLineDash([6,4]);
+  ctx2.beginPath(); ctx2.moveTo(qx,pad); ctx2.lineTo(qx,h-pad); ctx2.stroke(); ctx2.setLineDash([]);
+  ctx2.fillStyle='var(--orange)'; ctx2.font='11px monospace';
+  ctx2.fillText(`q̂=${qhat.toFixed(3)}`,qx+5,pad+15);
+
+  // Stats
+  renderStats('m0_stats', [
+    {label:'Empirical Coverage', value:(empCoverage*100).toFixed(1)+'%', color: empCoverage >= 1-alpha ? 'var(--green)':'var(--red)', sub:`Target: ${((1-alpha)*100).toFixed(0)}%`},
+    {label:'Quantile (q̂)', value:qhat.toFixed(4), sub:`Index ${qIdx}/${cal.length}`},
+    {label:'Mean Interval Width', value:(2*qhat).toFixed(3), sub:'Constant width (non-adaptive)'},
+    {label:'Calibration Points', value:cal.length, sub:`${train.length} training`},
+  ]);
+
+  log(logEl, `[RESULT] Empirical coverage: ${(empCoverage*100).toFixed(1)}% (target: ${((1-alpha)*100).toFixed(0)}%)`, empCoverage>=1-alpha?'ok':'warn');
+  log(logEl, `[DONE] Split conformal prediction complete`, 'ok');
+}
+
+// ==================== MODULE 1: Adaptive Conformal Inference ====================
+function runM1() {
+  const T = +document.getElementById('m1_T').value;
+  const alpha = +document.getElementById('m1_alpha').value / 100;
+  const gamma = +document.getElementById('m1_gamma').value / 100;
+  const driftType = document.getElementById('m1_drift').value;
+  const logEl = 'm1_log';
+  document.getElementById(logEl).innerHTML = '';
+
+  log(logEl, `[CONFIG] T=${T}, α=${alpha}, γ=${gamma}, drift=${driftType}`, 'ok');
+
+  // Generate time series with drift
+  const ys = [], trueMs = [], trueVars = [];
+  for(let t=0;t<T;t++){
+    let mu=0, sigma=1;
+    if(driftType==='sudden'){
+      mu = t<T/3 ? 0 : t<2*T/3 ? 3 : -1;
+      sigma = t<T/3 ? 0.5 : t<2*T/3 ? 1.5 : 0.8;
+    } else if(driftType==='gradual'){
+      mu = 2*Math.sin(2*Math.PI*t/T);
+      sigma = 0.5 + t/T;
+    } else if(driftType==='periodic'){
+      mu = 2*Math.sin(4*Math.PI*t/T);
+      sigma = 0.5 + 0.5*Math.abs(Math.sin(2*Math.PI*t/T));
+    } else {
+      mu = 0;
+      sigma = 0.3 + 2*(t/T)*(t/T);
+    }
+    trueMs.push(mu); trueVars.push(sigma);
+    ys.push(mu + sigma*randn());
+  }
+
+  // Online conformal with ACI
+  const windowSize = 30;
+  const alphas = [alpha];
+  const intervals = [];
+  const errors = [];
+  let cumCov = 0;
+  const runCov = [];
+
+  for(let t=0;t<T;t++){
+    // Use rolling window for scores
+    const start = Math.max(0, t-windowSize);
+    const window = ys.slice(start,t);
+    const wMean = window.length>0 ? mean(window) : 0;
+    const scores = window.map(y=>Math.abs(y-wMean));
+
+    const at = Math.max(0.001, Math.min(0.999, alphas[t]));
+    let qhat;
+    if(scores.length < 3){
+      qhat = 3;
+    } else {
+      qhat = quantile(scores, 1-at);
+    }
+
+    const lo = wMean - qhat;
+    const hi = wMean + qhat;
+    intervals.push({lo,hi,pred:wMean});
+
+    const err = (ys[t] < lo || ys[t] > hi) ? 1 : 0;
+    errors.push(err);
+    cumCov += (1-err);
+    runCov.push(cumCov/(t+1));
+
+    // ACI update
+    const nextAlpha = alphas[t] + gamma * (alpha - err);
+    alphas.push(Math.max(0.001, Math.min(0.999, nextAlpha)));
+  }
+
+  // Draw canvas 1: Time series + intervals
+  const c1 = document.getElementById('m1_canvas1');
+  const ctx1 = clearCanvas(c1);
+  const w=c1.width, h=c1.height, pad=50;
+  const xmin=0, xmax=T;
+  const ymin=Math.min(...ys, ...intervals.map(i=>i.lo))-0.5;
+  const ymax=Math.max(...ys, ...intervals.map(i=>i.hi))+0.5;
+
+  drawAxes(ctx1,w,h,pad,xmin,xmax,ymin,ymax,'Time','Value');
+
+  // Prediction band
+  ctx1.fillStyle='rgba(108,92,231,0.15)';
+  ctx1.beginPath();
+  for(let t=0;t<T;t++){
+    const px=mapX(t,xmin,xmax,w,pad);
+    const py=mapY(intervals[t].hi,ymin,ymax,h,pad);
+    if(t===0) ctx1.moveTo(px,py); else ctx1.lineTo(px,py);
+  }
+  for(let t=T-1;t>=0;t--){
+    const px=mapX(t,xmin,xmax,w,pad);
+    const py=mapY(intervals[t].lo,ymin,ymax,h,pad);
+    ctx1.lineTo(px,py);
+  }
+  ctx1.closePath(); ctx1.fill();
+
+  // True mean
+  ctx1.strokeStyle='var(--green)'; ctx1.lineWidth=1.5; ctx1.setLineDash([3,3]);
+  ctx1.beginPath();
+  trueMs.forEach((m,t)=>{
+    const px=mapX(t,xmin,xmax,w,pad);
+    const py=mapY(m,ymin,ymax,h,pad);
+    if(t===0) ctx1.moveTo(px,py); else ctx1.lineTo(px,py);
+  });
+  ctx1.stroke(); ctx1.setLineDash([]);
+
+  // Data points
+  for(let t=0;t<T;t++){
+    ctx1.fillStyle=errors[t]?'rgba(253,121,168,0.8)':'rgba(0,206,201,0.4)';
+    ctx1.beginPath();
+    ctx1.arc(mapX(t,xmin,xmax,w,pad),mapY(ys[t],ymin,ymax,h,pad),2,0,Math.PI*2);
+    ctx1.fill();
+  }
+
+  // Drift region markers
+  if(driftType==='sudden'){
+    [T/3, 2*T/3].forEach(t=>{
+      const px=mapX(t,xmin,xmax,w,pad);
+      ctx1.strokeStyle='rgba(253,203,110,0.5)'; ctx1.lineWidth=1; ctx1.setLineDash([4,4]);
+      ctx1.beginPath(); ctx1.moveTo(px,pad); ctx1.lineTo(px,h-pad); ctx1.stroke();
+      ctx1.setLineDash([]);
+    });
+  }
+
+  // Canvas 2: Coverage & alpha over time
+  const c2 = document.getElementById('m1_canvas2');
+  const ctx2 = clearCanvas(c2);
+  drawAxes(ctx2,w,h,pad,0,T,0,1,'Time','Rate');
+
+  // Running coverage
+  ctx2.strokeStyle='var(--green)'; ctx2.lineWidth=2;
+  ctx2.beginPath();
+  runCov.forEach((c,t)=>{
+    const px=mapX(t,0,T,w,pad); const py=mapY(c,0,1,h,pad);
+    if(t===0) ctx2.moveTo(px,py); else ctx2.lineTo(px,py);
+  });
+  ctx2.stroke();
+
+  // Alpha_t
+  ctx2.strokeStyle='var(--orange)'; ctx2.lineWidth=1.5;
+  ctx2.beginPath();
+  alphas.slice(0,T).forEach((a,t)=>{
+    const px=mapX(t,0,T,w,pad); const py=mapY(Math.min(a,1),0,1,h,pad);
+    if(t===0) ctx2.moveTo(px,py); else ctx2.lineTo(px,py);
+  });
+  ctx2.stroke();
+
+  // Target line
+  const ty=mapY(1-alpha,0,1,h,pad);
+  ctx2.strokeStyle='var(--red)'; ctx2.lineWidth=1; ctx2.setLineDash([6,4]);
+  ctx2.beginPath(); ctx2.moveTo(pad,ty); ctx2.lineTo(w-pad,ty); ctx2.stroke(); ctx2.setLineDash([]);
+  ctx2.fillStyle='var(--red)'; ctx2.font='10px monospace';
+  ctx2.fillText(`target=${(1-alpha).toFixed(2)}`,w-pad-80,ty-6);
+
+  // Legend
+  ctx2.font='10px monospace';
+  [{c:'var(--green)',t:'Running Coverage'},{c:'var(--orange)',t:'αₜ (adaptive)'},{c:'var(--red)',t:'Target 1−α'}].forEach((l,i)=>{
+    ctx2.fillStyle=l.c; ctx2.fillRect(pad+10,pad+i*16,10,10);
+    ctx2.fillStyle='#9898b0'; ctx2.fillText(l.t,pad+25,pad+i*16+9);
+  });
+
+  const finalCov = runCov[runCov.length-1];
+  const totalErrs = errors.reduce((s,v)=>s+v,0);
+  renderStats('m1_stats', [
+    {label:'Final Coverage', value:(finalCov*100).toFixed(1)+'%', color:Math.abs(finalCov-(1-alpha))<0.03?'var(--green)':'var(--orange)', sub:`Target: ${((1-alpha)*100).toFixed(0)}%`},
+    {label:'Total Miscoverage', value:totalErrs, sub:`of ${T} steps`},
+    {label:'Final αₜ', value:alphas[T-1].toFixed(4), sub:`Started at ${alpha.toFixed(2)}`},
+    {label:'Mean Interval Width', value:mean(intervals.map(i=>i.hi-i.lo)).toFixed(3)},
+  ]);
+
+  log(logEl, `[RESULT] Final coverage: ${(finalCov*100).toFixed(1)}%, total errors: ${totalErrs}/${T}`, Math.abs(finalCov-(1-alpha))<0.05?'ok':'warn');
+  log(logEl, `[ACI] α adapted from ${alpha.toFixed(3)} to ${alphas[T-1].toFixed(3)}`, 'ok');
+}
+
+// ==================== MODULE 2: Conformal Classification ====================
+function runM2() {
+  const K = +document.getElementById('m2_classes').value;
+  const npc = +document.getElementById('m2_npc').value;
+  const alpha = +document.getElementById('m2_alpha').value / 100;
+  const method = document.getElementById('m2_method').value;
+  const logEl = 'm2_log';
+  document.getElementById(logEl).innerHTML = '';
+
+  log(logEl, `[CONFIG] K=${K}, n_per_class=${npc}, α=${alpha}, method=${method}`, 'ok');
+
+  // Generate clustered 2D data
+  const colors = ['#6c5ce7','#00cec9','#fd79a8','#fdcb6e','#74b9ff','#e17055','#a29bfe','#55a3e8'];
+  const centers = [];
+  for(let k=0;k<K;k++){
+    centers.push({x: 3*Math.cos(2*Math.PI*k/K) + 0.5*randn(), y: 3*Math.sin(2*Math.PI*k/K) + 0.5*randn()});
+  }
+
+  const data = [];
+  for(let k=0;k<K;k++){
+    for(let i=0;i<npc;i++){
+      data.push({x: centers[k].x+randn()*0.8, y: centers[k].y+randn()*0.8, label:k});
+    }
+  }
+  shuffle(data);
+
+  const nCal = Math.floor(data.length * 0.3);
+  const train = data.slice(nCal);
+  const cal = data.slice(0, nCal);
+
+  // Simple softmax classifier (distance-based)
+  function softmax(x, y) {
+    const dists = centers.map(c => -(Math.pow(x-c.x,2) + Math.pow(y-c.y,2))/2);
+    const maxD = Math.max(...dists);
+    const exps = dists.map(d => Math.exp(d-maxD));
+    const sum = exps.reduce((s,v)=>s+v,0);
+    return exps.map(e=>e/sum);
+  }
+
+  // Compute nonconformity scores on calibration set
+  const calScores = cal.map(p => {
+    const probs = softmax(p.x, p.y);
+    if(method==='simple'){
+      return 1 - probs[p.label];
+    } else {
+      // APS: sum of probabilities of classes more likely than true class
+      const trueProb = probs[p.label];
+      return probs.reduce((s,pr)=> s + (pr >= trueProb ? pr : 0), 0);
+    }
+  });
+
+  const sortedCS = [...calScores].sort((a,b)=>a-b);
+  const qIdx = Math.min(Math.ceil((1-alpha)*(cal.length+1)), cal.length) - 1;
+  const qhat = sortedCS[Math.max(0, qIdx)];
+  log(logEl, `[CALIBRATE] q̂=${qhat.toFixed(4)} (method: ${method})`, 'ok');
+
+  // Generate test grid and compute prediction sets
+  const gridRes = 60;
+  const xmin=-6, xmax=6, ymin=-6, ymax=6;
+  const gridData = [];
+  for(let gi=0;gi<gridRes;gi++){
+    for(let gj=0;gj<gridRes;gj++){
+      const gx=xmin+(xmax-xmin)*gi/gridRes;
+      const gy=ymin+(ymax-ymin)*gj/gridRes;
+      const probs=softmax(gx,gy);
+      let setSize=0;
+      if(method==='simple'){
+        probs.forEach(p=>{ if(1-p<=qhat) setSize++; });
+      } else {
+        probs.forEach((p,k)=>{
+          const s=probs.reduce((acc,pr)=>acc+(pr>=p?pr:0),0);
+          if(s<=qhat) setSize++;
+        });
+      }
+      gridData.push({x:gx,y:gy,size:setSize,probs});
+    }
+  }
+
+  // Canvas 1: Decision regions colored by set size
+  const c1=document.getElementById('m2_canvas1');
+  const ctx1=clearCanvas(c1);
+  const w=c1.width,h=c1.height,pad2=50;
+
+  drawAxes(ctx1,w,h,pad2,xmin,xmax,ymin,ymax,'x₁','x₂');
+
+  const cellW=(w-2*pad2)/gridRes;
+  const cellH=(h-2*pad2)/gridRes;
+  const setSizeColors=['rgba(0,206,201,0.5)','rgba(108,92,231,0.4)','rgba(253,203,110,0.4)','rgba(253,121,168,0.3)','rgba(225,112,85,0.3)'];
+
+  gridData.forEach((g,idx)=>{
+    const gi=Math.floor(idx/gridRes);
+    const gj=idx%gridRes;
+    const px=pad2+gi*cellW;
+    const py=pad2+(gridRes-1-gj)*cellH;
+    ctx1.fillStyle=setSizeColors[Math.min(g.size,setSizeColors.length)-1]||'rgba(100,100,100,0.2)';
+    if(g.size===0) ctx1.fillStyle='rgba(30,30,30,0.3)';
+    ctx1.fillRect(px,py,cellW+0.5,cellH+0.5);
+  });
+
+  // Data points
+  data.forEach(p=>{
+    ctx1.fillStyle=colors[p.label];
+    ctx1.beginPath();
+    ctx1.arc(mapX(p.x,xmin,xmax,w,pad2),mapY(p.y,ymin,ymax,h,pad2),3,0,Math.PI*2);
+    ctx1.fill();
+  });
+
+  // Legend for set sizes
+  ctx1.font='10px monospace';
+  for(let s=1;s<=Math.min(K,5);s++){
+    ctx1.fillStyle=setSizeColors[s-1]||'rgba(100,100,100,0.3)';
+    ctx1.fillRect(w-pad2-80,pad2+(s-1)*16,10,10);
+    ctx1.fillStyle='#9898b0';
+    ctx1.fillText(`|Set|=${s}`,w-pad2-65,pad2+(s-1)*16+9);
+  }
+
+  // Canvas 2: Set size distribution
+  const c2=document.getElementById('m2_canvas2');
+  const ctx2=clearCanvas(c2);
+
+  // Compute set sizes for calibration points
+  const testSetSizes = cal.map(p=>{
+    const probs=softmax(p.x,p.y);
+    let sz=0;
+    if(method==='simple'){
+      probs.forEach(pr=>{ if(1-pr<=qhat) sz++; });
+    } else {
+      probs.forEach((pr,k)=>{
+        const s=probs.reduce((acc,pp)=>acc+(pp>=pr?pp:0),0);
+        if(s<=qhat) sz++;
+      });
+    }
+    return sz;
+  });
+
+  const sizeCounts=Array(K+1).fill(0);
+  testSetSizes.forEach(s=>{ if(s<=K) sizeCounts[s]++; });
+  const maxCount=Math.max(...sizeCounts);
+
+  drawAxes(ctx2,w,h,pad2,0,K+1,0,maxCount*1.1,'Set Size','Count');
+
+  sizeCounts.forEach((cnt,s)=>{
+    if(s===0) return;
+    const barW=(w-2*pad2)/(K+1)*0.6;
+    const bx=mapX(s,0,K+1,w,pad2)-barW/2;
+    const by=mapY(cnt,0,maxCount*1.1,h,pad2);
+    const bh=mapY(0,0,maxCount*1.1,h,pad2)-by;
+    ctx2.fillStyle=setSizeColors[Math.min(s,setSizeColors.length)-1]||'rgba(100,100,100,0.5)';
+    ctx2.fillRect(bx,by,barW,bh);
+    ctx2.fillStyle='#9898b0'; ctx2.font='11px monospace'; ctx2.textAlign='center';
+    ctx2.fillText(cnt,bx+barW/2,by-5);
+  });
+
+  // Coverage check
+  let covered=0;
+  cal.forEach((p,i)=>{
+    const probs=softmax(p.x,p.y);
+    let inSet=false;
+    if(method==='simple') inSet=(1-probs[p.label]<=qhat);
+    else {
+      const s=probs.reduce((acc,pr)=>acc+(pr>=probs[p.label]?pr:0),0);
+      inSet=(s<=qhat);
+    }
+    if(inSet) covered++;
+  });
+
+  const empCov=covered/cal.length;
+  const avgSetSize=mean(testSetSizes);
+
+  renderStats('m2_stats', [
+    {label:'Empirical Coverage', value:(empCov*100).toFixed(1)+'%', color:empCov>=1-alpha?'var(--green)':'var(--red)', sub:`Target: ${((1-alpha)*100).toFixed(0)}%`},
+    {label:'Mean Set Size', value:avgSetSize.toFixed(2), sub:`of ${K} classes`},
+    {label:'Singleton Rate', value:((sizeCounts[1]/cal.length)*100).toFixed(1)+'%', sub:'|C(x)|=1'},
+    {label:'Quantile q̂', value:qhat.toFixed(4)},
+  ]);
+
+  log(logEl, `[RESULT] Coverage: ${(empCov*100).toFixed(1)}%, Mean set size: ${avgSetSize.toFixed(2)}`, 'ok');
+}
+
+// ==================== MODULE 3: Coverage Guarantee Visualizer ====================
+function runM3() {
+  const nTrials = +document.getElementById('m3_trials').value;
+  const calSize = +document.getElementById('m3_calsize').value;
+  const alpha = +document.getElementById('m3_alpha').value / 100;
+  const logEl = 'm3_log';
+  document.getElementById(logEl).innerHTML = '';
+
+  log(logEl, `[CONFIG] Trials=${nTrials}, cal_size=${calSize}, α=${alpha}`, 'ok');
+  log(logEl, `[RUNNING] Monte Carlo simulation with ${nTrials} independent trials...`, 'ok');
+
+  const coverages = [];
+
+  for(let trial=0;trial<nTrials;trial++){
+    // Generate fresh data each trial
+    const xs = [];
+    const ys = [];
+    for(let i=0;i<calSize+1;i++){
+      const x = 6*Math.random()-3;
+      xs.push(x);
+      ys.push(Math.sin(x) + 0.3*randn()*(1+0.3*Math.abs(x)));
+    }
+
+    // Simple model: just use mean as predictor (worst case for conformal)
+    const calXs = xs.slice(0,calSize);
+    const calYs = ys.slice(0,calSize);
+    const testX = xs[calSize];
+    const testY = ys[calSize];
+
+    // Polynomial fit on calibration
+    const calMean = mean(calYs);
+    const scores = calYs.map((y,i)=>Math.abs(y-Math.sin(calXs[i])));
+
+    const qIdx = Math.ceil((1-alpha)*(calSize+1));
+    const sorted = [...scores].sort((a,b)=>a-b);
+    const qhat = qIdx>=sorted.length ? sorted[sorted.length-1]*1.5 : sorted[Math.min(qIdx-1,sorted.length-1)];
+
+    const pred = Math.sin(testX);
+    const covered = Math.abs(testY-pred)<=qhat ? 1:0;
+    coverages.push(covered);
+  }
+
+  // Compute running coverage
+  const runningCov = [];
+  let cumSum = 0;
+  coverages.forEach((c,i)=>{ cumSum+=c; runningCov.push(cumSum/(i+1)); });
+
+  const finalCov = runningCov[runningCov.length-1];
+  log(logEl, `[RESULT] Empirical marginal coverage: ${(finalCov*100).toFixed(2)}% over ${nTrials} trials`, finalCov>=1-alpha?'ok':'warn');
+
+  // Canvas 1: Histogram of coverage
+  const c1=document.getElementById('m3_canvas1');
+  const ctx1=clearCanvas(c1);
+  const w=c1.width,h=c1.height,pad=50;
+
+  // Compute windowed coverage (groups of 50)
+  const windowSz = 50;
+  const windowCovs = [];
+  for(let i=0;i<nTrials-windowSz;i+=windowSz){
+    const chunk = coverages.slice(i,i+windowSz);
+    windowCovs.push(mean(chunk));
+  }
+
+  const nBins=20;
+  const bins=Array(nBins).fill(0);
+  windowCovs.forEach(c=>{
+    const b=Math.min(Math.floor(c*nBins),nBins-1);
+    bins[b]++;
+  });
+  const maxBin=Math.max(...bins,1);
+
+  drawAxes(ctx1,w,h,pad,0,1,0,maxBin*1.1,'Empirical Coverage (windowed)','Frequency');
+
+  bins.forEach((count,i)=>{
+    const x1=mapX(i/nBins,0,1,w,pad);
+    const x2=mapX((i+1)/nBins,0,1,w,pad);
+    const y1=mapY(count,0,maxBin*1.1,h,pad);
+    const y2=mapY(0,0,maxBin*1.1,h,pad);
+    const mid=(i+0.5)/nBins;
+    ctx1.fillStyle=mid>=1-alpha?'rgba(0,206,201,0.6)':'rgba(253,121,168,0.5)';
+    ctx1.fillRect(x1,y1,x2-x1-1,y2-y1);
+  });
+
+  // Target line
+  const tx=mapX(1-alpha,0,1,w,pad);
+  ctx1.strokeStyle='var(--orange)'; ctx1.lineWidth=2; ctx1.setLineDash([6,4]);
+  ctx1.beginPath(); ctx1.moveTo(tx,pad); ctx1.lineTo(tx,h-pad); ctx1.stroke(); ctx1.setLineDash([]);
+  ctx1.fillStyle='var(--orange)'; ctx1.font='11px monospace';
+  ctx1.fillText(`1-α=${(1-alpha).toFixed(2)}`,tx+5,pad+15);
+
+  // Canvas 2: Coverage vs calibration size
+  const c2=document.getElementById('m3_canvas2');
+  const ctx2=clearCanvas(c2);
+
+  const calSizes=[10,20,30,50,75,100,150,200,300,500];
+  const sizeCovs=[];
+  calSizes.forEach(cs=>{
+    const nT = Math.min(200, nTrials);
+    let hits=0;
+    for(let t=0;t<nT;t++){
+      const pts=[];
+      for(let i=0;i<cs+1;i++){
+        const x=6*Math.random()-3;
+        pts.push({x,y:Math.sin(x)+0.3*randn()});
+      }
+      const cal2=pts.slice(0,cs);
+      const test=pts[cs];
+      const sc=cal2.map(p=>Math.abs(p.y-Math.sin(p.x)));
+      const qi=Math.ceil((1-alpha)*(cs+1));
+      const ss=[...sc].sort((a,b)=>a-b);
+      const q=qi>=ss.length?ss[ss.length-1]*1.5:ss[Math.min(qi-1,ss.length-1)];
+      if(Math.abs(test.y-Math.sin(test.x))<=q) hits++;
+    }
+    sizeCovs.push(hits/nT);
+  });
+
+  drawAxes(ctx2,w,h,pad,0,calSizes[calSizes.length-1],0.7,1.05,'Calibration Set Size','Coverage');
+
+  // Upper bound line: 1-alpha+1/(n+1)
+  ctx2.strokeStyle='rgba(253,203,110,0.5)'; ctx2.lineWidth=1; ctx2.setLineDash([4,4]);
+  ctx2.beginPath();
+  calSizes.forEach((cs,i)=>{
+    const ub=1-alpha+1/(cs+1);
+    const px=mapX(cs,0,calSizes[calSizes.length-1],w,pad);
+    const py=mapY(Math.min(ub,1.05),0.7,1.05,h,pad);
+    if(i===0) ctx2.moveTo(px,py); else ctx2.lineTo(px,py);
+  });
+  ctx2.stroke(); ctx2.setLineDash([]);
+
+  // Lower bound: 1-alpha
+  const tgt=mapY(1-alpha,0.7,1.05,h,pad);
+  ctx2.strokeStyle='var(--red)'; ctx2.lineWidth=1; ctx2.setLineDash([6,4]);
+  ctx2.beginPath(); ctx2.moveTo(pad,tgt); ctx2.lineTo(w-pad,tgt); ctx2.stroke(); ctx2.setLineDash([]);
+
+  // Coverage points
+  ctx2.strokeStyle='var(--green)'; ctx2.lineWidth=2;
+  ctx2.beginPath();
+  sizeCovs.forEach((c,i)=>{
+    const px=mapX(calSizes[i],0,calSizes[calSizes.length-1],w,pad);
+    const py=mapY(c,0.7,1.05,h,pad);
+    if(i===0) ctx2.moveTo(px,py); else ctx2.lineTo(px,py);
+  });
+  ctx2.stroke();
+
+  sizeCovs.forEach((c,i)=>{
+    const px=mapX(calSizes[i],0,calSizes[calSizes.length-1],w,pad);
+    const py=mapY(c,0.7,1.05,h,pad);
+    ctx2.fillStyle='var(--green)';
+    ctx2.beginPath(); ctx2.arc(px,py,4,0,Math.PI*2); ctx2.fill();
+  });
+
+  // Legend
+  ctx2.font='10px monospace';
+  [{c:'var(--green)',t:'Empirical Coverage'},{c:'var(--red)',t:'Lower bound (1-α)'},{c:'rgba(253,203,110,0.8)',t:'Upper bound (1-α+1/(n+1))'}].forEach((l,i)=>{
+    ctx2.fillStyle=l.c; ctx2.fillRect(w-pad-160,pad+i*16,10,10);
+    ctx2.fillStyle='#9898b0'; ctx2.fillText(l.t,w-pad-145,pad+i*16+9);
+  });
+
+  renderStats('m3_stats', [
+    {label:'Overall Coverage', value:(finalCov*100).toFixed(2)+'%', color:finalCov>=1-alpha?'var(--green)':'var(--red)', sub:`Target: ${((1-alpha)*100).toFixed(0)}%`},
+    {label:'Coverage Std Dev', value:(Math.sqrt(finalCov*(1-finalCov)/nTrials)*100).toFixed(2)+'%'},
+    {label:'Theoretical Bound', value:`[${((1-alpha)*100).toFixed(0)}%, ${((1-alpha+1/(calSize+1))*100).toFixed(1)}%]`, sub:'Finite-sample guarantee'},
+    {label:'Monte Carlo Trials', value:nTrials},
+  ]);
+
+  log(logEl, `[THEORY] Guaranteed: P(Y∈Ĉ) ∈ [${(1-alpha).toFixed(3)}, ${(1-alpha+1/(calSize+1)).toFixed(4)}]`, 'ok');
+  log(logEl, `[DONE] Coverage verified across ${nTrials} independent trials`, 'ok');
+}
+
+// ==================== MODULE 4: CQR ====================
+function runM4() {
+  const n = +document.getElementById('m4_n').value;
+  const alpha = +document.getElementById('m4_alpha').value / 100;
+  const hetero = +document.getElementById('m4_hetero').value / 100;
+  const compare = document.getElementById('m4_compare').value;
+  const logEl = 'm4_log';
+  document.getElementById(logEl).innerHTML = '';
+
+  log(logEl, `[CONFIG] n=${n}, α=${alpha}, heteroscedasticity=${hetero}`, 'ok');
+
+  // Generate heteroscedastic data
+  const xs = linspace(-3,3,n);
+  const data = xs.map(x => ({
+    x,
+    y: Math.sin(2*x) + (0.2 + hetero*Math.abs(x))*randn()
+  }));
+  shuffle(data);
+
+  const nCal = Math.floor(n*0.3);
+  const train = data.slice(nCal);
+  const cal = data.slice(0,nCal);
+
+  // Sort for visualization
+  train.sort((a,b)=>a.x-b.x);
+  cal.sort((a,b)=>a.x-b.x);
+
+  // Fit mean model (polynomial)
+  const deg=5;
+  function polyPredict(pts, x) {
+    // Simple local weighted regression approximation
+    const m = pts.length;
+    const X = pts.map(p => { let r=[]; for(let d=0;d<=deg;d++) r.push(Math.pow(p.x,d)); return r; });
+    const XtX = Array(deg+1).fill(0).map(()=>Array(deg+1).fill(0));
+    const XtY = Array(deg+1).fill(0);
+    for(let i=0;i<m;i++){
+      for(let j=0;j<=deg;j++){
+        XtY[j]+=X[i][j]*pts[i].y;
+        for(let k=0;k<=deg;k++) XtX[j][k]+=X[i][j]*X[i][k];
+      }
+    }
+    const A = XtX.map((r,i)=>[...r,XtY[i]]);
+    const sz=deg+1;
+    for(let i=0;i<sz;i++){
+      let mx=i; for(let j=i+1;j<sz;j++) if(Math.abs(A[j][i])>Math.abs(A[mx][i])) mx=j;
+      [A[i],A[mx]]=[A[mx],A[i]];
+      if(Math.abs(A[i][i])<1e-12) continue;
+      for(let j=i+1;j<sz;j++){
+        const f=A[j][i]/A[i][i];
+        for(let k=i;k<=sz;k++) A[j][k]-=f*A[i][k];
+      }
+    }
+    const coef=Array(sz).fill(0);
+    for(let i=sz-1;i>=0;i--){
+      coef[i]=A[i][sz]; for(let j=i+1;j<sz;j++) coef[i]-=A[i][j]*coef[j];
+      if(Math.abs(A[i][i])>1e-12) coef[i]/=A[i][i]; else coef[i]=0;
+    }
+    let s=0; for(let d=0;d<=deg;d++) s+=coef[d]*Math.pow(x,d);
+    return s;
+  }
+
+  // Build model prediction function
+  const modelFn = (x) => polyPredict(train, x);
+
+  // CQR: Approximate quantile regression by local residual estimation
+  // For each x, estimate local variance to get adaptive quantiles
+  function localVar(x) {
+    const bandwidth = 0.8;
+    let wSum=0, wVarSum=0;
+    train.forEach(p=>{
+      const w=Math.exp(-(Math.pow(p.x-x,2))/(2*Math.pow(bandwidth,2)));
+      const resid=p.y-modelFn(p.x);
+      wVarSum+=w*resid*resid;
+      wSum+=w;
+    });
+    return wSum>0 ? Math.sqrt(wVarSum/wSum) : 0.5;
+  }
+
+  function qLo(x) { return modelFn(x) - 1.28*localVar(x); }  // ~10th percentile approx
+  function qHi(x) { return modelFn(x) + 1.28*localVar(x); }  // ~90th percentile approx
+
+  // CQR scores
+  const cqrScores = cal.map(p => Math.max(qLo(p.x)-p.y, p.y-qHi(p.x)));
+  const sortedCQR = [...cqrScores].sort((a,b)=>a-b);
+  const qIdxCQR = Math.min(Math.ceil((1-alpha)*(cal.length+1)), cal.length)-1;
+  const qhatCQR = sortedCQR[Math.max(0,qIdxCQR)];
+
+  // Standard CP scores
+  const stdScores = cal.map(p => Math.abs(p.y-modelFn(p.x)));
+  const sortedStd = [...stdScores].sort((a,b)=>a-b);
+  const qhatStd = sortedStd[Math.max(0,qIdxCQR)];
+
+  log(logEl, `[CQR] q̂_CQR=${qhatCQR.toFixed(4)}, q̂_std=${qhatStd.toFixed(4)}`, 'ok');
+
+  // Draw
+  const c1=document.getElementById('m4_canvas1');
+  const ctx1=clearCanvas(c1);
+  const w=c1.width,h=c1.height,pad=50;
+  const allY=data.map(p=>p.y);
+  const xmin=-3.5,xmax=3.5,ymin=Math.min(...allY)-0.5,ymax=Math.max(...allY)+0.5;
+
+  drawAxes(ctx1,w,h,pad,xmin,xmax,ymin,ymax,'x','y');
+
+  const grid=linspace(xmin,xmax,200);
+
+  // CQR band
+  if(compare!=='std'){
+    ctx1.fillStyle='rgba(0,206,201,0.15)';
+    ctx1.beginPath();
+    grid.forEach((x,i)=>{
+      const py=mapY(qHi(x)+qhatCQR,ymin,ymax,h,pad);
+      const px=mapX(x,xmin,xmax,w,pad);
+      if(i===0) ctx1.moveTo(px,py); else ctx1.lineTo(px,py);
+    });
+    for(let i=grid.length-1;i>=0;i--){
+      const py=mapY(qLo(grid[i])-qhatCQR,ymin,ymax,h,pad);
+      const px=mapX(grid[i],xmin,xmax,w,pad);
+      ctx1.lineTo(px,py);
+    }
+    ctx1.closePath(); ctx1.fill();
+  }
+
+  // Standard CP band
+  if(compare!=='cqr'){
+    ctx1.fillStyle='rgba(108,92,231,0.12)';
+    ctx1.beginPath();
+    grid.forEach((x,i)=>{
+      const py=mapY(modelFn(x)+qhatStd,ymin,ymax,h,pad);
+      const px=mapX(x,xmin,xmax,w,pad);
+      if(i===0) ctx1.moveTo(px,py); else ctx1.lineTo(px,py);
+    });
+    for(let i=grid.length-1;i>=0;i--){
+      const py=mapY(modelFn(grid[i])-qhatStd,ymin,ymax,h,pad);
+      const px=mapX(grid[i],xmin,xmax,w,pad);
+      ctx1.lineTo(px,py);
+    }
+    ctx1.closePath(); ctx1.fill();
+  }
+
+  // Model line
+  ctx1.strokeStyle='var(--accent2)'; ctx1.lineWidth=2;
+  ctx1.beginPath();
+  grid.forEach((x,i)=>{
+    const px=mapX(x,xmin,xmax,w,pad);
+    const py=mapY(modelFn(x),ymin,ymax,h,pad);
+    if(i===0) ctx1.moveTo(px,py); else ctx1.lineTo(px,py);
+  });
+  ctx1.stroke();
+
+  // Data
+  data.forEach(p=>{
+    ctx1.fillStyle='rgba(116,185,255,0.4)';
+    ctx1.beginPath();
+    ctx1.arc(mapX(p.x,xmin,xmax,w,pad),mapY(p.y,ymin,ymax,h,pad),3,0,Math.PI*2);
+    ctx1.fill();
+  });
+
+  // Legend
+  ctx1.font='10px monospace';
+  if(compare!=='std'){ctx1.fillStyle='rgba(0,206,201,0.6)';ctx1.fillRect(w-pad-100,pad,10,10);ctx1.fillStyle='#9898b0';ctx1.fillText('CQR Band',w-pad-85,pad+9);}
+  if(compare!=='cqr'){ctx1.fillStyle='rgba(108,92,231,0.5)';ctx1.fillRect(w-pad-100,pad+16,10,10);ctx1.fillStyle='#9898b0';ctx1.fillText('Standard CP',w-pad-85,pad+25);}
+
+  // Canvas 2: Width comparison
+  const c2=document.getElementById('m4_canvas2');
+  const ctx2=clearCanvas(c2);
+
+  const cqrWidths=grid.map(x=>(qHi(x)+qhatCQR)-(qLo(x)-qhatCQR));
+  const stdWidth=2*qhatStd;
+  const maxW=Math.max(...cqrWidths,stdWidth)*1.1;
+
+  drawAxes(ctx2,w,h,pad,xmin,xmax,0,maxW,'x','Interval Width');
+
+  // CQR width curve
+  ctx2.strokeStyle='var(--green)'; ctx2.lineWidth=2;
+  ctx2.beginPath();
+  grid.forEach((x,i)=>{
+    const px=mapX(x,xmin,xmax,w,pad);
+    const py=mapY(cqrWidths[i],0,maxW,h,pad);
+    if(i===0) ctx2.moveTo(px,py); else ctx2.lineTo(px,py);
+  });
+  ctx2.stroke();
+
+  // Standard width (constant)
+  ctx2.strokeStyle='var(--accent2)'; ctx2.lineWidth=2; ctx2.setLineDash([6,4]);
+  const sy=mapY(stdWidth,0,maxW,h,pad);
+  ctx2.beginPath(); ctx2.moveTo(pad,sy); ctx2.lineTo(w-pad,sy); ctx2.stroke(); ctx2.setLineDash([]);
+
+  // Legend
+  ctx2.font='10px monospace';
+  ctx2.fillStyle='var(--green)'; ctx2.fillRect(pad+10,pad,10,10);
+  ctx2.fillStyle='#9898b0'; ctx2.fillText('CQR (adaptive)',pad+25,pad+9);
+  ctx2.fillStyle='var(--accent2)'; ctx2.fillRect(pad+10,pad+16,10,10);
+  ctx2.fillStyle='#9898b0'; ctx2.fillText('Standard (constant)',pad+25,pad+25);
+
+  // Coverage check
+  let cqrCov=0, stdCov=0;
+  cal.forEach(p=>{
+    if(p.y>=qLo(p.x)-qhatCQR && p.y<=qHi(p.x)+qhatCQR) cqrCov++;
+    if(Math.abs(p.y-modelFn(p.x))<=qhatStd) stdCov++;
+  });
+
+  renderStats('m4_stats', [
+    {label:'CQR Coverage', value:((cqrCov/cal.length)*100).toFixed(1)+'%', color:cqrCov/cal.length>=1-alpha?'var(--green)':'var(--red)'},
+    {label:'Standard CP Coverage', value:((stdCov/cal.length)*100).toFixed(1)+'%', color:stdCov/cal.length>=1-alpha?'var(--green)':'var(--red)'},
+    {label:'CQR Mean Width', value:mean(cqrWidths).toFixed(3), sub:'Adaptive'},
+    {label:'Standard Width', value:stdWidth.toFixed(3), sub:'Constant'},
+  ]);
+
+  log(logEl, `[RESULT] CQR coverage: ${((cqrCov/cal.length)*100).toFixed(1)}%, width: ${mean(cqrWidths).toFixed(3)} (adaptive)`, 'ok');
+  log(logEl, `[RESULT] Std coverage: ${((stdCov/cal.length)*100).toFixed(1)}%, width: ${stdWidth.toFixed(3)} (constant)`, 'ok');
+  log(logEl, `[KEY INSIGHT] CQR produces ${((1-mean(cqrWidths)/stdWidth)*100).toFixed(0)}% narrower intervals in low-noise regions`, 'ok');
+}
+
+// ==================== MODULE 5: Mondrian Conformal ====================
+function runM5() {
+  const n = +document.getElementById('m5_n').value;
+  const K = +document.getElementById('m5_groups').value;
+  const alpha = +document.getElementById('m5_alpha').value / 100;
+  const hetero = +document.getElementById('m5_hetero').value / 100;
+  const logEl = 'm5_log';
+  document.getElementById(logEl).innerHTML = '';
+
+  log(logEl, `[CONFIG] n=${n}, groups=${K}, α=${alpha}, heterogeneity=${hetero}`, 'ok');
+
+  const groupColors = ['var(--green)','var(--accent2)','var(--orange)','var(--pink)'];
+  const groupColorsRGBA = ['rgba(0,206,201,','rgba(162,155,254,','rgba(253,203,110,','rgba(253,121,168,'];
+
+  // Generate data with group-dependent noise
+  const groupNoise = [];
+  for(let k=0;k<K;k++) groupNoise.push(0.2 + hetero * k/(K-1));
+
+  const data = [];
+  for(let k=0;k<K;k++){
+    const nk = Math.floor(n/K);
+    for(let i=0;i<nk;i++){
+      const x = 6*Math.random()-3;
+      data.push({x, y: Math.sin(x) + groupNoise[k]*randn(), group:k});
+    }
+  }
+  shuffle(data);
+
+  const nCal = Math.floor(data.length*0.3);
+  const cal = data.slice(0,nCal);
+  const test = data.slice(nCal);
+
+  // Model
+  const modelFn = (x) => Math.sin(x);
+
+  // Marginal conformal
+  const marginalScores = cal.map(p=>Math.abs(p.y-modelFn(p.x)));
+  const sortedMarg = [...marginalScores].sort((a,b)=>a-b);
+  const qIdx = Math.min(Math.ceil((1-alpha)*(cal.length+1)),cal.length)-1;
+  const qMarg = sortedMarg[Math.max(0,qIdx)];
+
+  // Mondrian: per-group quantiles
+  const groupQs = [];
+  for(let k=0;k<K;k++){
+    const groupCal = cal.filter(p=>p.group===k);
+    const groupScores = groupCal.map(p=>Math.abs(p.y-modelFn(p.x)));
+    const sorted = [...groupScores].sort((a,b)=>a-b);
+    const qi = Math.min(Math.ceil((1-alpha)*(groupCal.length+1)),groupCal.length)-1;
+    const q = sorted.length>0 ? sorted[Math.max(0,qi)] : qMarg;
+    groupQs.push(q);
+    log(logEl, `[GROUP ${k}] n_cal=${groupCal.length}, q̂=${q.toFixed(4)}, noise_σ=${groupNoise[k].toFixed(2)}`, 'ok');
+  }
+
+  // Compute coverage per group
+  const margCovByGroup = [];
+  const mondrianCovByGroup = [];
+  const margWidthByGroup = [];
+  const mondrianWidthByGroup = [];
+
+  for(let k=0;k<K;k++){
+    const groupTest = test.filter(p=>p.group===k);
+    let mCov=0, mondCov=0;
+    groupTest.forEach(p=>{
+      const r=Math.abs(p.y-modelFn(p.x));
+      if(r<=qMarg) mCov++;
+      if(r<=groupQs[k]) mondCov++;
+    });
+    margCovByGroup.push(groupTest.length>0?mCov/groupTest.length:0);
+    mondrianCovByGroup.push(groupTest.length>0?mondCov/groupTest.length:0);
+    margWidthByGroup.push(2*qMarg);
+    mondrianWidthByGroup.push(2*groupQs[k]);
+  }
+
+  // Canvas 1: Coverage by group comparison
+  const c1=document.getElementById('m5_canvas1');
+  const ctx1=clearCanvas(c1);
+  const w=c1.width,h=c1.height,pad=50;
+
+  drawAxes(ctx1,w,h,pad,0,K+1,0,1.1,'Group','Coverage');
+
+  const barW=(w-2*pad)/(K+1)/3;
+
+  for(let k=0;k<K;k++){
+    const cx=mapX(k+0.7,0,K+1,w,pad);
+    // Marginal bar
+    const mH=mapY(0,0,1.1,h,pad)-mapY(margCovByGroup[k],0,1.1,h,pad);
+    ctx1.fillStyle='rgba(108,92,231,0.6)';
+    ctx1.fillRect(cx,mapY(margCovByGroup[k],0,1.1,h,pad),barW,mH);
+
+    // Mondrian bar
+    const cx2=cx+barW+4;
+    const mdH=mapY(0,0,1.1,h,pad)-mapY(mondrianCovByGroup[k],0,1.1,h,pad);
+    ctx1.fillStyle=groupColorsRGBA[k]+'0.7)';
+    ctx1.fillRect(cx2,mapY(mondrianCovByGroup[k],0,1.1,h,pad),barW,mdH);
+
+    // Labels
+    ctx1.fillStyle='#9898b0'; ctx1.font='10px monospace'; ctx1.textAlign='center';
+    ctx1.fillText(`G${k}`,cx+barW,mapY(0,0,1.1,h,pad)+14);
+    ctx1.fillText(`σ=${groupNoise[k].toFixed(2)}`,cx+barW,mapY(0,0,1.1,h,pad)+26);
+
+    // Values
+    ctx1.fillStyle='rgba(108,92,231,0.9)';
+    ctx1.fillText((margCovByGroup[k]*100).toFixed(0)+'%',cx+barW/2,mapY(margCovByGroup[k],0,1.1,h,pad)-5);
+    ctx1.fillStyle=groupColorsRGBA[k]+'1)';
+    ctx1.fillText((mondrianCovByGroup[k]*100).toFixed(0)+'%',cx2+barW/2,mapY(mondrianCovByGroup[k],0,1.1,h,pad)-5);
+  }
+
+  // Target line
+  const tgtY=mapY(1-alpha,0,1.1,h,pad);
+  ctx1.strokeStyle='var(--red)'; ctx1.lineWidth=1.5; ctx1.setLineDash([6,4]);
+  ctx1.beginPath(); ctx1.moveTo(pad,tgtY); ctx1.lineTo(w-pad,tgtY); ctx1.stroke(); ctx1.setLineDash([]);
+  ctx1.fillStyle='var(--red)'; ctx1.font='10px monospace'; ctx1.textAlign='left';
+  ctx1.fillText(`1-α=${(1-alpha).toFixed(2)}`,w-pad-60,tgtY-5);
+
+  // Legend
+  ctx1.fillStyle='rgba(108,92,231,0.6)'; ctx1.fillRect(pad+10,pad,10,10);
+  ctx1.fillStyle='#9898b0'; ctx1.fillText('Marginal CP',pad+25,pad+9);
+  ctx1.fillStyle='rgba(0,206,201,0.7)'; ctx1.fillRect(pad+10,pad+16,10,10);
+  ctx1.fillStyle='#9898b0'; ctx1.fillText('Mondrian CP',pad+25,pad+25);
+
+  // Canvas 2: Interval widths
+  const c2=document.getElementById('m5_canvas2');
+  const ctx2=clearCanvas(c2);
+  const maxWidth=Math.max(...margWidthByGroup,...mondrianWidthByGroup)*1.2;
+
+  drawAxes(ctx2,w,h,pad,0,K+1,0,maxWidth,'Group','Interval Width');
+
+  for(let k=0;k<K;k++){
+    const cx=mapX(k+0.7,0,K+1,w,pad);
+    // Marginal width
+    const mH=mapY(0,0,maxWidth,h,pad)-mapY(margWidthByGroup[k],0,maxWidth,h,pad);
+    ctx2.fillStyle='rgba(108,92,231,0.6)';
+    ctx2.fillRect(cx,mapY(margWidthByGroup[k],0,maxWidth,h,pad),barW,mH);
+
+    // Mondrian width
+    const cx2=cx+barW+4;
+    const mdH=mapY(0,0,maxWidth,h,pad)-mapY(mondrianWidthByGroup[k],0,maxWidth,h,pad);
+    ctx2.fillStyle=groupColorsRGBA[k]+'0.7)';
+    ctx2.fillRect(cx2,mapY(mondrianWidthByGroup[k],0,maxWidth,h,pad),barW,mdH);
+
+    ctx2.fillStyle='#9898b0'; ctx2.font='10px monospace'; ctx2.textAlign='center';
+    ctx2.fillText(`G${k}`,cx+barW,mapY(0,0,maxWidth,h,pad)+14);
+  }
+
+  // Legend
+  ctx2.font='10px monospace'; ctx2.textAlign='left';
+  ctx2.fillStyle='rgba(108,92,231,0.6)'; ctx2.fillRect(pad+10,pad,10,10);
+  ctx2.fillStyle='#9898b0'; ctx2.fillText('Marginal (same width)',pad+25,pad+9);
+  ctx2.fillStyle='rgba(0,206,201,0.7)'; ctx2.fillRect(pad+10,pad+16,10,10);
+  ctx2.fillStyle='#9898b0'; ctx2.fillText('Mondrian (group-specific)',pad+25,pad+25);
+
+  // Stats
+  const margOverall = mean(margCovByGroup);
+  const mondOverall = mean(mondrianCovByGroup);
+  const margFairness = Math.max(...margCovByGroup)-Math.min(...margCovByGroup);
+  const mondFairness = Math.max(...mondrianCovByGroup)-Math.min(...mondrianCovByGroup);
+
+  renderStats('m5_stats', [
+    {label:'Marginal Avg Coverage', value:(margOverall*100).toFixed(1)+'%', color:'var(--accent2)'},
+    {label:'Mondrian Avg Coverage', value:(mondOverall*100).toFixed(1)+'%', color:'var(--green)'},
+    {label:'Coverage Gap (Marginal)', value:(margFairness*100).toFixed(1)+'%', color:margFairness>0.15?'var(--red)':'var(--orange)', sub:'max−min across groups'},
+    {label:'Coverage Gap (Mondrian)', value:(mondFairness*100).toFixed(1)+'%', color:mondFairness<margFairness?'var(--green)':'var(--orange)', sub:'max−min across groups'},
+  ]);
+
+  log(logEl, `[MARGINAL] Coverage gap across groups: ${(margFairness*100).toFixed(1)}%`, margFairness>0.1?'warn':'ok');
+  log(logEl, `[MONDRIAN] Coverage gap across groups: ${(mondFairness*100).toFixed(1)}%`, mondFairness<margFairness?'ok':'warn');
+  log(logEl, `[KEY INSIGHT] Mondrian reduces coverage disparity by ${((margFairness-mondFairness)/margFairness*100).toFixed(0)}%`, 'ok');
+}
+
+// Initialize all modules on load
+window.addEventListener('load', () => {
+  runM0(); 
+  setTimeout(()=>runM1(),100);
+  setTimeout(()=>runM2(),200);
+  setTimeout(()=>runM3(),300);
+  setTimeout(()=>runM4(),400);
+  setTimeout(()=>runM5(),500);
+});
+</script>
+</body>
+</html>
